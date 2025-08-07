@@ -1,5 +1,7 @@
 package com.krishna672.letsshare.utils
 
+import android.provider.Settings
+import android.util.Base64
 import org.java_websocket.client.WebSocketClient
 import org.java_websocket.handshake.ServerHandshake
 import java.net.URI

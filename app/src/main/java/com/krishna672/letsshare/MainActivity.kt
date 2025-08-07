@@ -37,7 +37,8 @@ class MainActivity : ComponentActivity() {
     private val screenCaptureLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == RESULT_OK && result.data != null) {
             // Start screen sharing via ViewModel (or directly through repository)
-            sharingViewModel.startScreenSharing(this, result.resultCode)
+            sharingViewModel.startScreenSharing(this, result.resultCode, result.data!!)
+
         }
     }
     private val sharingViewModel: ScreenSharingViewModel by viewModels()

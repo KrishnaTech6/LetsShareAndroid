@@ -1,6 +1,7 @@
 package com.krishna672.letsshare.viewmodel
 
 import android.content.Context
+import android.content.Intent
 import android.media.projection.MediaProjection
 import androidx.lifecycle.ViewModel
 import com.krishna672.letsshare.repository.DeviceRepository
@@ -12,8 +13,8 @@ class ScreenSharingViewModel @Inject constructor(
     private val repository: DeviceRepository
 ) : ViewModel() {
 
-    fun startScreenSharing(context: Context, resultCode: Int) {
-        repository.startScreenSharing(context, resultCode)
+    fun startScreenSharing(context: Context, resultCode: Int, data: Intent) {
+        repository.startScreenSharing(context, resultCode, data)
     }
 
     fun stopScreenSharing(context: Context) {

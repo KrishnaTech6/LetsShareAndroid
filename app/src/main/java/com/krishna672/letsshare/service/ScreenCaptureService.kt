@@ -22,13 +22,15 @@ class ScreenCaptureService : Service() {
     private var webSocket: ScreenSenderWebSocket? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        startForeground(1, createNotification())
         val resultCode = intent?.getIntExtra("resultCode", Activity.RESULT_CANCELED) ?: return START_NOT_STICKY
         val data = intent.getParcelableExtra<Intent>("data") ?: return START_NOT_STICKY
+        val senderId = intent.getStringExtra("senderId") ?: return START_NOT_STICKY
 
         val mediaProjectionManager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         mediaProjection = mediaProjectionManager.getMediaProjection(resultCode, data)
 
-        val socket = ScreenSenderWebSocket(URI("ws://10.0.2.2:8080/ws/screen"))
+        val socket = ScreenSenderWebSocket(URI("ws://10.0.2.2:8080/ws/screen?deviceId=$senderId"))
         socket.connectBlocking() // wait until connected
 
         webSocket = socket
@@ -42,8 +44,6 @@ class ScreenCaptureService : Service() {
             socket.sendFrame(frameBytes)
         }
         imageCaptureHelper?.start()
-
-        startForeground(1, createNotification())
 
         return START_STICKY
     }

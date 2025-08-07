@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.media.projection.MediaProjection
+import android.provider.Settings
 import com.krishna672.letsshare.model.DeviceRequest
 import com.krishna672.letsshare.model.DeviceResponse
 import com.krishna672.letsshare.network.DeviceApiService
@@ -19,10 +20,12 @@ class DeviceRepository @Inject constructor(
         return api.registerDevice(device)
     }
 
-    fun startScreenSharing(context: Context, resultCode: Int) {
+    fun startScreenSharing(context: Context, resultCode: Int, data: Intent) {
+        val senderId = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
         val intent = Intent(context, ScreenCaptureService::class.java).apply {
             putExtra("resultCode", resultCode)
             putExtra("data", data)
+            putExtra("senderId", senderId)
         }
         context.startForegroundService(intent)
     }

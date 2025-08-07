@@ -23,6 +23,17 @@ class ScreenCaptureHelper(
     private var imageReader: ImageReader? = null
     private var virtualDisplay: VirtualDisplay? = null
 
+    private var isCapturing = false
+    private val handler = Handler(Looper.getMainLooper())
+    private val captureRunnable = object : Runnable {
+        override fun run() {
+            captureFrame()
+            if (isCapturing) {
+                handler.postDelayed(this, 300) // capture every 300ms
+            }
+        }
+    }
+
     fun start() {
         imageReader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2)
 
@@ -37,30 +48,36 @@ class ScreenCaptureHelper(
             null
         )
 
-        imageReader?.setOnImageAvailableListener({ reader ->
-            val image = reader.acquireLatestImage() ?: return@setOnImageAvailableListener
-
-            val planes = image.planes
-            val buffer = planes[0].buffer
-            val pixelStride = planes[0].pixelStride
-            val rowStride = planes[0].rowStride
-            val rowPadding = rowStride - pixelStride * width
-
-            val bitmap = createBitmap(width + rowPadding / pixelStride, height)
-            bitmap.copyPixelsFromBuffer(buffer)
-
-            val stream = ByteArrayOutputStream()
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 30, stream)
-            val byteArray = stream.toByteArray()
-
-            onFrameCaptured(byteArray)
-
-            image.close()
-        }, Handler(Looper.getMainLooper()))
+        isCapturing = true
+        handler.post(captureRunnable)
     }
 
     fun stop() {
+        isCapturing = false
+        handler.removeCallbacks(captureRunnable)
         virtualDisplay?.release()
         imageReader?.close()
     }
+
+    private fun captureFrame() {
+        val image = imageReader?.acquireLatestImage() ?: return
+
+        val planes = image.planes
+        val buffer = planes[0].buffer
+        val pixelStride = planes[0].pixelStride
+        val rowStride = planes[0].rowStride
+        val rowPadding = rowStride - pixelStride * width
+
+        val bitmap = createBitmap(width + rowPadding / pixelStride, height)
+        bitmap.copyPixelsFromBuffer(buffer)
+
+        val stream = ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 30, stream)
+        val byteArray = stream.toByteArray()
+
+        onFrameCaptured(byteArray)
+
+        image.close()
+    }
+
 }
