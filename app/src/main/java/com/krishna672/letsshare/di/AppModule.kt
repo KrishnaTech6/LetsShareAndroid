@@ -1,4 +1,4 @@
-package com.krishna672.di
+package com.krishna672.letsshare.di
 
 import com.krishna672.letsshare.network.DeviceApiService
 import com.krishna672.letsshare.repository.DeviceRepository

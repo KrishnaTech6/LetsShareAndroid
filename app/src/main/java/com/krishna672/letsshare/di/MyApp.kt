@@ -1,4 +1,4 @@
-package com.krishna672.di
+package com.krishna672.letsshare.di
 
 import android.app.Application
 import dagger.hilt.android.HiltAndroidApp
