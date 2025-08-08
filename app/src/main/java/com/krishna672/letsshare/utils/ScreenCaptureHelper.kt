@@ -34,9 +34,24 @@ class ScreenCaptureHelper(
         }
     }
 
+    val callback = object : VirtualDisplay.Callback() {
+        override fun onStopped() {
+            super.onStopped()
+            stop() // clean up if display stops unexpectedly
+        }
+    }
+
+    private val projectionCallback = object : MediaProjection.Callback() {
+        override fun onStop() {
+            super.onStop()
+            stop() // Clean up when projection stops
+        }
+    }
+
     fun start() {
         imageReader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2)
-
+        // Required for Android 14+
+        mediaProjection.registerCallback(projectionCallback, handler)
         virtualDisplay = mediaProjection.createVirtualDisplay(
             "ScreenCapture",
             width,
@@ -44,8 +59,8 @@ class ScreenCaptureHelper(
             dpi,
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
             imageReader?.surface,
-            null,
-            null
+            callback,
+            handler
         )
 
         isCapturing = true
@@ -57,6 +72,7 @@ class ScreenCaptureHelper(
         handler.removeCallbacks(captureRunnable)
         virtualDisplay?.release()
         imageReader?.close()
+        mediaProjection.unregisterCallback(projectionCallback)
     }
 
     private fun captureFrame() {

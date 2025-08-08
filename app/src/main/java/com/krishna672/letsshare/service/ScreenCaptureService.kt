@@ -30,7 +30,7 @@ class ScreenCaptureService : Service() {
         val mediaProjectionManager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         mediaProjection = mediaProjectionManager.getMediaProjection(resultCode, data)
 
-        val socket = ScreenSenderWebSocket(URI("ws://10.0.2.2:8080/ws/screen?deviceId=$senderId"))
+        val socket = ScreenSenderWebSocket(URI("ws://10.0.2.2:8080/ws/screen?role=sender&deviceId=$senderId"))
         socket.connectBlocking() // wait until connected
 
         webSocket = socket
