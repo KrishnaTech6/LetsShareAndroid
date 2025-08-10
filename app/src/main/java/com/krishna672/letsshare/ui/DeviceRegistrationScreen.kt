@@ -1,6 +1,7 @@
 package com.krishna672.letsshare.ui
 
 import android.content.Context
+import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -21,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.krishna672.DeviceRegistrationState
+import com.krishna672.letsshare.utils.SocketManager
 import com.krishna672.letsshare.viewmodel.DeviceViewModel
 import com.krishna672.letsshare.viewmodel.ScreenSharingViewModel
 
@@ -30,6 +32,8 @@ fun DeviceRegistrationScreen(
     deviceViewModel: DeviceViewModel,
     sharingViewModel: ScreenSharingViewModel,
     startProjection: () -> Unit,
+    notificationPermissionGranted: Boolean,
+    requestNotificationPermission: () -> Unit,
     modifier: Modifier = Modifier.Companion
 ) {
     val status by deviceViewModel.registrationStatus
@@ -61,25 +65,32 @@ fun DeviceRegistrationScreen(
 
             is DeviceRegistrationState.Success -> {
                 isDeviceShared = true
-                Text(currentStatus.message, fontSize = 20.sp)
+                // after registration success:
+                val deviceId = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
+                SocketManager.connect(context.applicationContext, "ws://10.0.2.2:8080/ws/screen", deviceId)
 
-                Spacer(modifier = Modifier.Companion.height(16.dp))
-
-                Button(onClick = { startProjection() }) {
-                    Text("Start Screen Sharing")
-                }
-
-                Spacer(modifier = Modifier.Companion.height(8.dp))
-
-                Button(onClick = { sharingViewModel.stopScreenSharing(context) }) {
-                    Text("Stop Screen Sharing")
-                }
             }
         }
 
+        if (!notificationPermissionGranted) {
+            Text(
+                "Push notification permission is required to register your device.",
+                color = Color.Red,
+                fontSize = 18.sp
+            )
+        }
         Spacer(modifier = Modifier.Companion.height(16.dp))
 
-        Button(onClick = { deviceViewModel.registerDevice(context) }, enabled = !isDeviceShared) {
+        Button(
+            onClick = {
+                if (!notificationPermissionGranted) {
+                    requestNotificationPermission()
+                } else {
+                    deviceViewModel.registerDevice(context)
+                }
+            },
+            enabled = !isDeviceShared && notificationPermissionGranted
+        ) {
             Text("Register Device")
         }
 

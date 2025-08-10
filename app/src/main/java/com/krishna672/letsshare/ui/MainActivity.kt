@@ -16,6 +16,16 @@ import com.krishna672.letsshare.ui.theme.LetsShareTheme
 import com.krishna672.letsshare.viewmodel.DeviceViewModel
 import com.krishna672.letsshare.viewmodel.ScreenSharingViewModel
 import dagger.hilt.android.AndroidEntryPoint
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.core.app.NotificationManagerCompat
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -34,6 +44,16 @@ class MainActivity : ComponentActivity() {
         mediaProjectionManager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         setContent {
             LetsShareTheme {
+                // State to track permission
+                var notificationPermissionGranted by remember {
+                    mutableStateOf(
+                        checkNotificationPermission()
+                    )
+                }
+                val notificationPermissionLauncher =
+                    rememberLauncherForActivityResult(RequestPermission()) { granted ->
+                        notificationPermissionGranted = granted || checkNotificationPermission()
+                    }
                 Scaffold(modifier = Modifier.Companion.fillMaxSize()) { innerPadding ->
                     DeviceRegistrationScreen(
                         context = this,
@@ -44,6 +64,12 @@ class MainActivity : ComponentActivity() {
                                 mediaProjectionManager.createScreenCaptureIntent()
                             screenCaptureLauncher.launch(permissionIntent)
                         },
+                        notificationPermissionGranted = notificationPermissionGranted,
+                        requestNotificationPermission = {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            }
+                        },
                         modifier = Modifier.Companion.padding(innerPadding)
                     )
                 }
@@ -53,5 +79,13 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         super.onDestroy()
         sharingViewModel.stopScreenSharing(this)
+    }
+
+    private fun checkNotificationPermission(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        } else {
+            NotificationManagerCompat.from(this).areNotificationsEnabled()
+        }
     }
 }
