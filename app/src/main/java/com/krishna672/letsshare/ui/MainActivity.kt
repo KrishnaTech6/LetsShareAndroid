@@ -17,6 +17,8 @@ import com.krishna672.letsshare.viewmodel.DeviceViewModel
 import com.krishna672.letsshare.viewmodel.ScreenSharingViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import android.Manifest
+import android.app.Activity
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -26,22 +28,30 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.app.NotificationManagerCompat
+import com.krishna672.letsshare.service.ScreenCaptureService
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
-    private lateinit var mediaProjectionManager: MediaProjectionManager
-    private val screenCaptureLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == RESULT_OK && result.data != null) {
-            // Start screen sharing via ViewModel (or directly through repository)
-            sharingViewModel.startScreenSharing(this, result.resultCode, result.data!!)
-
+    private val launcher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK && result.data != null) {
+            val svcIntent = Intent(this, ScreenCaptureService::class.java).apply {
+                action = ScreenCaptureService.ACTION_START_WITH_RESULT
+                putExtra("resultCode", result.resultCode)
+                putExtra("data", result.data)
+            }
+            startForegroundService(svcIntent)
         }
     }
     private val sharingViewModel: ScreenSharingViewModel by viewModels()
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        mediaProjectionManager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+        val isStreamingStarted = intent.getBooleanExtra("start_streaming", false)
+        if(isStreamingStarted){
+            val mpm = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+            val intent = mpm.createScreenCaptureIntent()
+            launcher.launch(intent)
+        }
         setContent {
             LetsShareTheme {
                 // State to track permission
@@ -58,12 +68,6 @@ class MainActivity : ComponentActivity() {
                     DeviceRegistrationScreen(
                         context = this,
                         deviceViewModel = hiltViewModel<DeviceViewModel>(),
-                        sharingViewModel = sharingViewModel,
-                        startProjection = {
-                            val permissionIntent =
-                                mediaProjectionManager.createScreenCaptureIntent()
-                            screenCaptureLauncher.launch(permissionIntent)
-                        },
                         notificationPermissionGranted = notificationPermissionGranted,
                         requestNotificationPermission = {
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -78,7 +82,6 @@ class MainActivity : ComponentActivity() {
     }
     override fun onDestroy() {
         super.onDestroy()
-        sharingViewModel.stopScreenSharing(this)
     }
 
     private fun checkNotificationPermission(): Boolean {

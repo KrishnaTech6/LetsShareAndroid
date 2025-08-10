@@ -12,6 +12,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,8 +31,6 @@ import com.krishna672.letsshare.viewmodel.ScreenSharingViewModel
 fun DeviceRegistrationScreen(
     context: Context,
     deviceViewModel: DeviceViewModel,
-    sharingViewModel: ScreenSharingViewModel,
-    startProjection: () -> Unit,
     notificationPermissionGranted: Boolean,
     requestNotificationPermission: () -> Unit,
     modifier: Modifier = Modifier.Companion
@@ -66,9 +65,10 @@ fun DeviceRegistrationScreen(
             is DeviceRegistrationState.Success -> {
                 isDeviceShared = true
                 // after registration success:
-                val deviceId = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
-                SocketManager.connect(context.applicationContext, "ws://10.0.2.2:8080/ws/screen", deviceId)
-
+                LaunchedEffect(Unit){
+                    val deviceId = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
+                    SocketManager.connect(context.applicationContext, "ws://10.0.2.2:8080/ws/screen", deviceId)
+                }
             }
         }
 

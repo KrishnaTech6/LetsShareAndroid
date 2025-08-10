@@ -18,6 +18,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.krishna672.letsshare.R
 import com.krishna672.letsshare.ui.CapturePermissionActivity
+import com.krishna672.letsshare.ui.MainActivity
 import com.krishna672.letsshare.utils.ScreenCaptureHelper
 import com.krishna672.letsshare.utils.ScreenSenderWebSocket
 import java.net.URI
@@ -233,8 +234,9 @@ class ScreenCaptureService : Service(){
         val pi = PendingIntent.getActivity(
             this,
             1001,
-            Intent(this, com.krishna672.letsshare.ui.CapturePermissionActivity::class.java).apply {
+            Intent(this, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                putExtra("start_streaming", true)
             },
             piFlags
         )

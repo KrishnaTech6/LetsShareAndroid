@@ -13,22 +13,10 @@ import dagger.hilt.android.AndroidEntryPoint
 @AndroidEntryPoint
 class CapturePermissionActivity : ComponentActivity() {
 
-    private val launcher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == Activity.RESULT_OK && result.data != null) {
-            val svcIntent = Intent(this, ScreenCaptureService::class.java).apply {
-                action = ScreenCaptureService.ACTION_START_WITH_RESULT
-                putExtra("resultCode", result.resultCode)
-                putExtra("data", result.data)
-            }
-            startForegroundService(svcIntent)
-        }
-        finish()
-    }
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val mpm = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-        val intent = mpm.createScreenCaptureIntent()
-        launcher.launch(intent)
+
     }
 }
