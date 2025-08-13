@@ -78,22 +78,24 @@ class ScreenCaptureHelper(
     private fun captureFrame() {
         val image = imageReader?.acquireLatestImage() ?: return
 
-        val planes = image.planes
-        val buffer = planes[0].buffer
-        val pixelStride = planes[0].pixelStride
-        val rowStride = planes[0].rowStride
-        val rowPadding = rowStride - pixelStride * width
+        try {
+            val planes = image.planes
+            val buffer = planes[0].buffer
+            val pixelStride = planes[0].pixelStride
+            val rowStride = planes[0].rowStride
+            val rowPadding = rowStride - pixelStride * width
 
-        val bitmap = createBitmap(width + rowPadding / pixelStride, height)
-        bitmap.copyPixelsFromBuffer(buffer)
+            val bitmap = createBitmap(width + rowPadding / pixelStride, height)
+            bitmap.copyPixelsFromBuffer(buffer)
 
-        val stream = ByteArrayOutputStream()
-        bitmap.compress(Bitmap.CompressFormat.JPEG, 30, stream)
-        val byteArray = stream.toByteArray()
+            val stream = ByteArrayOutputStream()
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 30, stream)
+            val byteArray = stream.toByteArray()
 
-        onFrameCaptured(byteArray)
-
-        image.close()
+            onFrameCaptured(byteArray)
+        } finally {
+            image.close()
+        }
     }
 
 }

@@ -21,6 +21,7 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.runtime.getValue
@@ -29,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.app.NotificationManagerCompat
 import com.krishna672.letsshare.service.ScreenCaptureService
+import androidx.core.content.edit
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -38,6 +40,7 @@ class MainActivity : ComponentActivity() {
                 action = ScreenCaptureService.ACTION_START_WITH_RESULT
                 putExtra("resultCode", result.resultCode)
                 putExtra("data", result.data)
+                Log.d("MainActivity","${result.data} + ${result.resultCode}")
             }
             startForegroundService(svcIntent)
         }

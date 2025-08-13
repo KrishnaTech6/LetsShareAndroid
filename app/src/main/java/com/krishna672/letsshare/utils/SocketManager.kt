@@ -13,6 +13,10 @@ import java.net.URI
 object SocketManager {
     private var socket: ScreenSenderWebSocket? = null
 
+
+    val currentSocket: ScreenSenderWebSocket?
+        get() = socket
+
     // Call this after device registers or application start
     fun connect(context: Context, serverUri: String, deviceId: String) {
         if (socket != null) return

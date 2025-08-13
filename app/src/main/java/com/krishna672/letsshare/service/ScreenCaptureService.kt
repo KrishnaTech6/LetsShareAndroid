@@ -17,10 +17,10 @@ import android.os.Looper
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.krishna672.letsshare.R
-import com.krishna672.letsshare.ui.CapturePermissionActivity
 import com.krishna672.letsshare.ui.MainActivity
 import com.krishna672.letsshare.utils.ScreenCaptureHelper
 import com.krishna672.letsshare.utils.ScreenSenderWebSocket
+import com.krishna672.letsshare.utils.SocketManager
 import java.net.URI
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
@@ -62,10 +62,19 @@ class ScreenCaptureService : Service(){
             ACTION_START_WITH_RESULT -> {
                 val resultCode = intent.getIntExtra("resultCode", Activity.RESULT_CANCELED)
                 val data = intent.getParcelableExtra<Intent>("data")
+                Log.d("Service","$data + $resultCode")
+
                 if (resultCode == Activity.RESULT_OK && data != null) {
                     senderId = getSenderId()
                     startForeground(NOTIF_ID_FOREGROUND, createNotification("Starting screen capture..."))
-                    startWebSocket()
+                    // get web socket
+                    val socket = SocketManager.currentSocket
+                    if (socket == null || !socket.isOpen) {
+                        Log.e("ScreenCaptureService", "No active socket to stream over!")
+                        stopSelf()
+                    }
+                    webSocket = socket // <--- assign the shared one
+
                     startProjectionAndCapture(resultCode, data)
                     isStreaming.set(true)
                     cancelKeepAlive()
@@ -98,43 +107,6 @@ class ScreenCaptureService : Service(){
             ?: "unknown-device"
     }
 
-    private fun startWebSocket() {
-        if (webSocket != null) return
-        senderId = senderId ?: getSenderId()
-        val encodedDeviceId = URLEncoder.encode(senderId, StandardCharsets.UTF_8.toString())
-        val uri = URI("$WS_URI_BASE?role=sender&deviceId=$encodedDeviceId")
-
-        webSocket = ScreenSenderWebSocket(uri, object : ScreenSenderWebSocket.MessageListener {
-            override fun onTextMessage(text: String) {
-                when (text.trim()) {
-                    "START_STREAM" -> {
-                        val i = Intent(this@ScreenCaptureService, ScreenCaptureService::class.java)
-                        i.action = ACTION_TRIGGER_START
-                        startForegroundServiceCompat(i)
-                    }
-                    "STOP_STREAM" -> {
-                        val i = Intent(this@ScreenCaptureService, ScreenCaptureService::class.java)
-                        i.action = ACTION_TRIGGER_STOP
-                        startForegroundServiceCompat(i)
-                    }
-                }
-            }
-
-            override fun onOpen() {
-                println("Sender WS open")
-            }
-
-            override fun onClose(code: Int, reason: String?, remote: Boolean) {
-                webSocket = null
-            }
-
-            override fun onError(ex: Exception?) {
-                ex?.printStackTrace()
-            }
-        })
-        Thread { webSocket?.connectBlocking() }.start()
-    }
-
     private fun startProjectionAndCapture(resultCode: Int, data: Intent) {
         val mpm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         try {
@@ -160,6 +132,7 @@ class ScreenCaptureService : Service(){
             dpi = resources.displayMetrics.densityDpi
         ) { frameBytes ->
             if (isStreaming.get()) {
+                Log.d("ScreenCaptureService", "Sending frame $frameBytes")
                 webSocket?.sendFrame(frameBytes)
             }
         }
