@@ -19,6 +19,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "LetsShare"
+rootProject.name = "LetsShareAndroid"
 include(":app")
  
